@@ -1,0 +1,50 @@
+.demoPageLayout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--salt-container-primary-background);
+  color: var(--salt-content-primary-foreground);
+}
+
+.demoPageLayout-header {
+  align-items: center;
+  border-bottom: 1px solid var(--salt-separable-primary-borderColor);
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--salt-spacing-200);
+  padding: var(--salt-spacing-100) var(--salt-spacing-200);
+}
+
+.demoPageLayout-title {
+  flex: 1 1 auto;
+  font-size: var(--salt-text-h3-fontSize, 16px);
+  font-weight: var(--salt-text-h3-fontWeight, 600);
+  margin: 0;
+}
+
+.demoPageLayout-actions {
+  display: flex;
+  gap: var(--salt-spacing-100);
+}
+
+.demoPageLayout-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.demoPageLayout-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--salt-spacing-100);
+}
+
+/* vuu's ContextPanel collapses to zero width unless expanded */
+.demoPageLayout-contextPanel.vuuContextPanel-expanded {
+  border-left: 1px solid var(--salt-separable-primary-borderColor);
+  flex: 0 0 360px;
+}

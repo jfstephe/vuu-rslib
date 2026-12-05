@@ -1,0 +1,62 @@
+{
+  "name": "vuu-rslib",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "common:link": "node scripts/common-mode.mjs link",
+    "common:packed": "node scripts/common-mode.mjs packed",
+    "build:common": "npm run build --prefix common",
+    "dev:common": "npm run dev --prefix common",
+    "build": "npm run build:common && npm run build -w packages/app-orders -w packages/app-instruments",
+    "dev:orders": "npm run dev -w packages/app-orders",
+    "dev:instruments": "npm run dev -w packages/app-instruments",
+    "storybook": "storybook dev -p 6006",
+    "storybook:common-dev": "npm run build:common && concurrently -k -n common,storybook \"npm run dev:common\" \"npm run storybook\"",
+    "storybook:common-src": "cross-env COMMON_SOURCE=true storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "typecheck": "tsc -p tsconfig.json",
+    "common:packed-split": "node scripts/common-mode.mjs packed-split",
+    "sourcemaps:fetch": "node scripts/fetch-sourcemaps.mjs"
+  },
+  "dependencies": {
+    "@floating-ui/react": "^0.27.19",
+    "@salt-ds/core": "1.74.0",
+    "@salt-ds/theme": "^1.40.0",
+    "@vuu-ui/vuu-data-local": "4.3.3",
+    "@vuu-ui/vuu-data-types": "4.3.3",
+    "@vuu-ui/vuu-filter-types": "4.3.3",
+    "@vuu-ui/vuu-filters": "4.3.3",
+    "@vuu-ui/vuu-icons": "4.3.3",
+    "@vuu-ui/vuu-layout": "4.3.3",
+    "@vuu-ui/vuu-protocol-types": "^4.3.3",
+    "@vuu-ui/vuu-shell": "4.3.3",
+    "@vuu-ui/vuu-table": "4.3.3",
+    "@vuu-ui/vuu-table-types": "4.3.3",
+    "@vuu-ui/vuu-theme": "4.3.3",
+    "@vuu-ui/vuu-ui-controls": "4.3.3",
+    "@vuu-ui/vuu-utils": "4.3.3",
+    "clsx": "^2.1.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "^2.3.8",
+    "@rsbuild/plugin-react": "^2.0.0",
+    "@rslib/core": "^1.1.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "concurrently": "^9.2.0",
+    "cross-env": "^10.0.0",
+    "react-docgen": "^8.0.2",
+    "react-docgen-typescript": "^2.2.2",
+    "storybook": "^11.0.2",
+    "storybook-react-rsbuild": "^4.0.0",
+    "typescript": "^5.9.3"
+  },
+  "config": {
+    "sourcemapBaseUrl": "https://artifacts.example.internal/sourcemaps"
+  }
+}
