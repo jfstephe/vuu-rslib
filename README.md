@@ -139,9 +139,30 @@ the real error is swallowed. Both causes below were reproduced on this machine.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `html`, `lcov` and `html-spa` fail (each says *Cannot find module '<its own name>'*, because `lcov` and `html-spa` load the HTML reporter); `text`, `json` and `lcovonly` work | a dependency of the HTML reporter can't be resolved from `istanbul-reports`: `html-escaper` or `istanbul-lib-report`. Typical reasons: a partial or corrupted `node_modules` (restored CI cache from a different lockfile, an interrupted install, a Docker layer copying only some packages), an `overrides`/`resolutions` entry pointing `istanbul-lib-report` somewhere incompatible, or a tool that strips files from `node_modules` | reinstall cleanly (`rm -rf node_modules && npm ci`); check with `npm ls istanbul-reports html-escaper istanbul-lib-report`; remove the override or stripping step |
+| `html`, `html-spa`, `lcov` and `cobertura` fail, each saying *Cannot find module '<its own name>'* (they all load `html-escaper`, directly or through the HTML reporter); `text`, `json`, `json-summary` and `lcovonly` work | a dependency of the HTML reporter can't be resolved from `istanbul-reports`: `html-escaper` or `istanbul-lib-report`. Typical reasons: a partial or corrupted `node_modules` (restored CI cache from a different lockfile, an interrupted install, a Docker layer copying only some packages), an `overrides`/`resolutions` entry pointing `istanbul-lib-report` somewhere incompatible, or a tool that strips files from `node_modules` | reinstall cleanly (`rm -rf node_modules && npm ci`); check with `npm ls istanbul-reports html-escaper istanbul-lib-report`; remove the override or stripping step |
 | **every** reporter fails (`Cannot find module 'json-summary'`, `'text'`, …); the build warned *"Dynamic module path: Rspack cannot determine which modules to bundle"* | `istanbul-reports` was **bundled** (by rspack, rslib, rsbuild, esbuild, webpack, …), so `__dirname` no longer points at `node_modules/istanbul-reports` and `lib/<name>` doesn't exist | don't bundle coverage tooling: run report scripts as plain Node (as `e2e/coverage-teardown.ts` does), or mark `istanbul-reports` / `istanbul-lib-*` as `externals` in the bundling config (rslib: `output.externals`; `bundle: false` also avoids it) |
 | `Cannot find module 'HTML'`, `'lcov-report'`, … | not a built-in name (names are case-sensitive): `clover`, `cobertura`, `html`, `html-spa`, `json`, `json-summary`, `lcov`, `lcovonly`, `none`, `teamcity`, `text`, `text-lcov`, `text-summary` | use one of those |
+
+**On CI (e.g. Bamboo) start with `scripts/diagnose-istanbul.cjs`.** It is dependency-free and
+changes nothing, so you can copy it into any repo. Add it as a step immediately before the coverage
+step, with the same working directory, user and environment:
+
+```sh
+node scripts/diagnose-istanbul.cjs   # exits 1 if any reporter fails to load
+```
+
+It prints:
+- Node, platform, `NODE_ENV`, `NODE_OPTIONS` and `npm_config_omit`.
+- Which copy of `istanbul-reports` each consumer resolves (the root, `@rstest/coverage-istanbul`,
+  `nyc`, plus any directories you pass as arguments), and whether there are several copies.
+- Whether `html-escaper` and `istanbul-lib-report` resolve from each copy, and whether the HTML
+  reporter's files are readable.
+- Every built-in reporter, each loaded twice: through `create()`, then directly, so the hidden real
+  error and its require stack are printed.
+
+If every reporter loads in that step but the coverage step still fails, the coverage step is not
+using those files. It is bundled, or runs from another directory, another Node version or another
+`NODE_OPTIONS`, and the "environment" block shows which.
 
 **Find the real error in one line.** Run this from the project root; it resolves the reporter
 the way `@rstest/coverage-istanbul` does:
