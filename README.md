@@ -4,7 +4,9 @@ A small repro workspace for using [`@vuu-ui`](https://github.com/finos/vuu/tree/
 
 - a **shared component library** (`common/`, published as `@demo/common`) built with **rslib**,
 - two **rsbuild** React apps (`packages/app-orders`, `packages/app-instruments`) that consume it,
-- **Storybook** (`storybook-react-rsbuild`) showing both the library's components and the apps.
+- **Storybook** (`storybook-react-rsbuild`) showing both the library's components and the apps,
+- **Rstest** unit tests and **Playwright** end-to-end tests, with **Istanbul** coverage reports
+  for each and merged.
 
 Each app renders a vuu `Table` (mock data in an `ArrayDataSource`) inside `PageLayout`, the
 page frame from `@demo/common`. A **Filters** button in the app calls vuu's `useContextPanel()`,
@@ -26,7 +28,12 @@ vuu-rslib/
 ├─ .storybook/                 stories from common/src and packages/*/src
 ├─ scripts/common-mode.mjs     switch how @demo/common is installed
 ├─ scripts/fetch-sourcemaps.mjs  download separately published maps
-└─ rsbuild.shared.ts           source-map extraction rule shared by apps + Storybook
+├─ scripts/coverage-report.mjs e2e + merged Istanbul reports
+├─ e2e/                        Playwright specs and the coverage fixture
+├─ rstest.config.ts            unit tests (happy-dom) + Istanbul coverage
+├─ playwright.config.ts        runs both apps; COVERAGE=true instruments them
+└─ rsbuild.shared.ts           dedupe list, source-map extraction, coverage
+                               instrumentation: shared by apps, Storybook, Rstest
 ```
 
 ## Quick start
@@ -67,9 +74,96 @@ link mode used locally and not committed.
 `node_modules` of its own. That matters: `PageLayout` (in common) provides vuu's
 `ContextPanelContext` and the app's button consumes it. If `common` resolved its own copy of
 `@vuu-ui/vuu-ui-controls` (or React), the button would silently get the default context and
-log *"no implementation for showContextPanel"*. If you ever do run `npm install` inside
-`common/` and see that, delete `common/node_modules`, or add
-`resolve: { dedupe: ["react", "react-dom", "@vuu-ui/vuu-ui-controls"] }` to the rsbuild configs.
+log *"no implementation for showContextPanel"*.
+
+As a second guard, the apps, Storybook and Rstest all set rsbuild's `resolve.dedupe` to the list
+in `rsbuild.shared.ts` (React, Salt and the vuu packages that hold context or module state).
+Every import of those then resolves from the project root, even from a linked `common` that has
+its own `node_modules`. If you add a vuu package that provides context, add it to that list.
+
+## Tests and coverage
+
+| Command | What it does | Reports |
+|---|---|---|
+| `npm test` | Rstest unit tests (`*.test.ts(x)` next to the code, happy-dom) | n/a |
+| `npm run test:coverage` | the same, with Istanbul coverage | `coverage/unit/` (html, lcov, json, text) |
+| `npm run test:e2e` | Playwright against both apps' dev servers | n/a |
+| `npm run test:e2e:coverage` | Playwright with `COVERAGE=true`: instrumented apps | `coverage/e2e/`, and `coverage/merged/` (unit + e2e) |
+| `npm run coverage` | both of the above, in order | all three |
+
+Open `coverage/merged/index.html` for the combined picture.
+
+How it fits together:
+
+- **Unit:** `rstest.config.ts` uses `@rstest/coverage-istanbul`. Tests import `@demo/common` from
+  `common/src` (alias), so coverage is always for the source, whichever mode is installed.
+- **e2e:** with `COVERAGE=true`, `e2eCoverageConfig()` in `rsbuild.shared.ts` adds
+  `swc-plugin-coverage-instrument` to the app builds (the same instrumenter Rstest uses, so the
+  counters are compatible) and points `@demo/common` at `common/src`. The auto fixture in
+  `e2e/fixtures.ts` saves `window.__coverage__` after every test into `coverage/.e2e-raw/`, and
+  Playwright's global teardown runs `scripts/coverage-report.mjs`.
+- **Merge:** `coverage-report.mjs` merges the raw e2e files with Rstest's
+  `coverage/unit/coverage-final.json`. Before merging it does two Windows-specific things:
+  - It keeps only real source files. The rsbuild dev server's HMR client is a virtual
+    `data:text/javascript,…` module that also gets instrumented, and its "path" makes the HTML
+    writer fail with `EINVAL`.
+  - It normalises file keys. Rstest reports `c:\…` (sometimes `c:/…`) and the browser build
+    reports `C:\…`; unnormalised, the same file is counted twice.
+- **Browser:** locally Playwright uses your installed **Edge** (`channel: "msedge"`), so no browser
+  download is needed. CI uses `chromium`. Override with `PW_CHANNEL=chrome` (or similar), and run
+  `npx playwright install chromium` once if you pick `chromium` locally.
+- **Server reuse:** a running `npm run dev:orders` is reused for plain `test:e2e`, but never for
+  coverage runs, because an uninstrumented server would produce no coverage. If one is already on
+  port 3001 or 3002, stop it first.
+
+### "Cannot find module 'html'"
+
+This error comes from the classic `istanbul-reports` package, which `@rstest/coverage-istanbul`
+uses, as do nyc and hand-written Playwright report scripts such as vuu's
+`playwright/generate-coverage.cjs`. Its loader is:
+
+```js
+create(name, cfg) {
+  try {
+    Cons = require(path.join(__dirname, "lib", name)); // the built-in reporter
+  } catch (e) {
+    if (e.code !== "MODULE_NOT_FOUND") throw e;
+    Cons = require(name);                              // treat it as a package name
+  }
+}
+```
+
+**The message is almost never about "html".** *Any* `MODULE_NOT_FOUND` while loading the built-in
+`lib/html` reporter, including one of *its* dependencies, falls through to `require("html")`. So
+the real error is swallowed. Both causes below were reproduced on this machine.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `html`, `lcov` and `html-spa` fail (each says *Cannot find module '<its own name>'*, because `lcov` and `html-spa` load the HTML reporter); `text`, `json` and `lcovonly` work | a dependency of the HTML reporter can't be resolved from `istanbul-reports`: `html-escaper` or `istanbul-lib-report`. Typical reasons: a partial or corrupted `node_modules` (restored CI cache from a different lockfile, an interrupted install, a Docker layer copying only some packages), an `overrides`/`resolutions` entry pointing `istanbul-lib-report` somewhere incompatible, or a tool that strips files from `node_modules` | reinstall cleanly (`rm -rf node_modules && npm ci`); check with `npm ls istanbul-reports html-escaper istanbul-lib-report`; remove the override or stripping step |
+| **every** reporter fails (`Cannot find module 'json-summary'`, `'text'`, …); the build warned *"Dynamic module path: Rspack cannot determine which modules to bundle"* | `istanbul-reports` was **bundled** (by rspack, rslib, rsbuild, esbuild, webpack, …), so `__dirname` no longer points at `node_modules/istanbul-reports` and `lib/<name>` doesn't exist | don't bundle coverage tooling: run report scripts as plain Node (as `e2e/coverage-teardown.ts` does), or mark `istanbul-reports` / `istanbul-lib-*` as `externals` in the bundling config (rslib: `output.externals`; `bundle: false` also avoids it) |
+| `Cannot find module 'HTML'`, `'lcov-report'`, … | not a built-in name (names are case-sensitive): `clover`, `cobertura`, `html`, `html-spa`, `json`, `json-summary`, `lcov`, `lcovonly`, `none`, `teamcity`, `text`, `text-lcov`, `text-summary` | use one of those |
+
+**Find the real error in one line.** Run this from the project root; it resolves the reporter
+the way `@rstest/coverage-istanbul` does:
+
+```sh
+node -e "const r=require('module').createRequire(require('path').resolve('node_modules/@rstest/coverage-istanbul/'));const p=r.resolve('istanbul-reports/lib/html');console.log(p);require(p);console.log('html reporter loads OK')"
+```
+
+A broken install prints the module that is really missing, for example
+`Cannot find module 'html-escaper'`. For a nyc or hand-written script, replace
+`@rstest/coverage-istanbul` with the package or folder that requires `istanbul-reports`.
+`scripts/coverage-report.mjs` does the same check automatically. Its `createReport()` wrapper
+turns the misleading message into either *"reporter "html" exists … but failed to load: Cannot
+find module 'html-escaper'"* or *"… istanbul-reports has probably been bundled"*.
+
+**What does *not* cause it, tested here:**
+- Rstest itself: it keeps `node_modules` external, so importing `istanbul-reports` in a test
+  works under both `happy-dom` and `node`.
+- Adding `istanbul-reports` to `resolve.dedupe`.
+- Vitest 5: `@vitest/coverage-istanbul` ships its own reporter table, where `html` is built in.
+  If you hit this on Vitest, check that `vitest` and `@vitest/coverage-*` versions match; older
+  coverage providers used the classic `istanbul-reports`.
 
 ## Storybook and hot reload
 
@@ -200,5 +294,6 @@ Then `npm publish` from `common/` (its `prepack` script builds first), and switc
 - **Never put `@demo/common` in the root `package.json` as well as in the apps.** npm writes a
   different relative `file:` spec there, and `npm install` then loops forever.
   `common-mode.mjs` only targets the app workspaces, and hoisting covers Storybook.
+- **Rstest 0.12 needs `happy-dom` 20** (peer `^20.8.3`); 21 fails with `ERESOLVE`.
 - **rspack warns once about a dynamic `import(url)` in `@vuu-ui/vuu-utils/feature-utils.js`.** It
   comes from vuu and is harmless here.

@@ -2,7 +2,7 @@ import path from "node:path";
 import { mergeRsbuildConfig } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
 import type { StorybookConfig } from "storybook-react-rsbuild";
-import { commonSourceMapExtract } from "../rsbuild.shared.ts";
+import { commonSourceMapExtract, dedupe } from "../rsbuild.shared.ts";
 
 /**
  * COMMON_SOURCE=true  -> "@demo/common" resolves to common/src (fastest
@@ -27,13 +27,12 @@ const config: StorybookConfig = {
       // there is no root rsbuild.config.ts for the builder to pick up, so add
       // the React plugin (automatic JSX runtime + fast refresh) here
       plugins: [pluginReact()],
-      resolve: useCommonSource
-        ? {
-            alias: {
-              "@demo/common": path.join(root, "common/src/index.ts"),
-            },
-          }
-        : {},
+      resolve: {
+        dedupe,
+        ...(useCommonSource
+          ? { alias: { "@demo/common": path.join(root, "common/src/index.ts") } }
+          : {}),
+      },
       output: {
         sourceMap: {
           js: "cheap-module-source-map",

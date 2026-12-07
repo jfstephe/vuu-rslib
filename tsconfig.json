@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["common/src", "packages/*/src", "packages/*/rsbuild.config.ts", "rsbuild.shared.ts", ".storybook", "global.d.ts"]
+  "include": ["common/src", "packages/*/src", "packages/*/rsbuild.config.ts", "rsbuild.shared.ts", ".storybook", "e2e", "rstest.config.ts", "rstest.setup.ts", "playwright.config.ts", "global.d.ts"]
 }

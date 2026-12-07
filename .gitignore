@@ -3,3 +3,6 @@ dist
 storybook-static
 .local-registry
 *.tgz
+coverage
+test-results
+playwright-report
