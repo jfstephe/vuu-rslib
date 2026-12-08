@@ -16,18 +16,27 @@ import "./PageLayout.css";
 
 const classBase = "demoPageLayout";
 
-interface PanelState {
+/**
+ * What the context panel is showing.
+ * @public
+ */
+export interface PageLayoutPanel {
+  /** Rendered as the panel body. */
   content: ReactElement;
+  /** Shown in the panel header. */
   title: string;
 }
 
+/** Props for {@link PageLayout}. @public */
 export interface PageLayoutProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Controls rendered at the right of the page header (buttons etc.). */
   actions?: ReactNode;
+  /** The page content, usually a table. */
   children: ReactNode;
   /** Initial context panel, mainly useful for Storybook. */
-  defaultPanel?: PanelState;
+  defaultPanel?: PageLayoutPanel;
+  /** Shown in the page header. */
   title: ReactNode;
 }
 
@@ -37,9 +46,11 @@ export interface PageLayoutProps
  *
  * Everything rendered inside a PageLayout (children *and* actions) sits within
  * a vuu ContextPanelProvider, so any descendant can call
- * `useContextPanel()(element, title)` from @vuu-ui/vuu-ui-controls to open the
- * side panel. The panel is closed via its close button (which calls
+ * `useContextPanel()(element, title)` from `@vuu-ui/vuu-ui-controls` to open
+ * the side panel. The panel is closed via its close button (which calls
  * `useHideContextPanel()`), or by Escape.
+ *
+ * @public
  */
 export const PageLayout = ({
   actions,
@@ -49,7 +60,7 @@ export const PageLayout = ({
   title,
   ...htmlAttributes
 }: PageLayoutProps) => {
-  const [panel, setPanel] = useState<PanelState | undefined>(defaultPanel);
+  const [panel, setPanel] = useState<PageLayoutPanel | undefined>(defaultPanel);
 
   const showContextPanel = useCallback<ShowContextPanel>((content, title) => {
     if (isValidElement(content)) {

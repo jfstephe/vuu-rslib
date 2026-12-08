@@ -9,6 +9,8 @@
     "common:link": "node scripts/common-mode.mjs link",
     "common:packed": "node scripts/common-mode.mjs packed",
     "build:common": "npm run build --prefix common",
+    "api:check": "npm run api:check --prefix common",
+    "api:update": "npm run api:update --prefix common",
     "dev:common": "npm run dev --prefix common",
     "build": "npm run build:common && npm run build -w packages/app-orders -w packages/app-instruments",
     "dev:orders": "npm run dev -w packages/app-orders",
@@ -50,6 +52,7 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@microsoft/api-extractor": "^7.60.2",
     "@playwright/test": "^1.65.2",
     "@rsbuild/core": "^2.3.8",
     "@rsbuild/plugin-react": "^2.0.0",

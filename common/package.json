@@ -24,7 +24,9 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "rslib build",
+    "build": "rslib build && node scripts/api-check.mjs",
+    "api:check": "rslib build && node scripts/api-check.mjs --strict",
+    "api:update": "rslib build && node scripts/api-check.mjs",
     "dev": "rslib build --watch",
     "prepack": "npm run build",
     "pack:local": "node scripts/pack.mjs",

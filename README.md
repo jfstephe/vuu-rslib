@@ -21,6 +21,9 @@ vuu-rslib/
 │  ├─ src/filter-settings/     FilterSettingsPanel (vuu FilterContainer)
 │  ├─ src/theme/               VuuThemeProvider (Salt + vuu theme CSS)
 │  ├─ rslib.config.ts          bundleless ESM + .d.ts + external source maps
+│  ├─ api-extractor.json       public API report settings
+│  ├─ etc/common.api.md        the public API, committed (generated)
+│  ├─ scripts/api-check.mjs    API Extractor + "was the version bumped enough?"
 │  └─ scripts/pack.mjs         npm pack, optionally with source maps split out
 ├─ packages/
 │  ├─ app-orders/              rsbuild app, port 3001
@@ -288,6 +291,66 @@ only for files loaded as they are, which this library never is. If you *also* wa
 in devtools or append an internal URL with rspack's `SourceMapDevToolPlugin({ append: "\n//# sourceMappingURL=https://…/[url]" })`.
 Error-reporting tools (Sentry and similar) take the app's maps through their own upload CLI. The
 library maps chained into them by step 3 come along automatically.
+
+## Public API and version bumps (API Extractor)
+
+`@demo/common`'s public API is recorded in [`common/etc/common.api.md`](common/etc/common.api.md)
+by [API Extractor](https://api-extractor.com/), from the `.d.ts` files rslib emits. The file is
+committed, so every API change is visible in code review. `common`'s `build` script runs
+[`common/scripts/api-check.mjs`](common/scripts/api-check.mjs) straight after `rslib build`. That
+script fails the build when:
+
+1. **The API changed but the report wasn't committed.** Fix: build locally, which updates
+   `etc/common.api.md`, and commit the file.
+2. **The version wasn't bumped enough for the change.** It compares the report with the one at the
+   baseline commit, classifies every export, and checks `version` in `common/package.json` against
+   the baseline's version:
+
+   | Change | Examples | Needed from 1.0.0 | Needed below 1.0.0 |
+   |---|---|---|---|
+   | breaking | export removed or renamed, prop removed or made required, type changed, `@public` → `@beta` | major | minor |
+   | additive | new export, new **optional** interface member | minor | patch |
+   | none | docs or implementation only | none | none |
+
+   Below 1.0.0 everything moves down one level because `^0.1.0` accepts `0.1.x` but not `0.2.0`.
+   The classifier is deliberately conservative: an interface change it can't prove additive
+   (a member whose type spans several lines, for example) counts as breaking.
+3. **API Extractor reports an error.** Every export needs a release tag (`/** @public */`), and
+   types used by the API must be exported (`ae-forgotten-export`).
+
+**Baseline:** the merge base of `HEAD` and `API_BASE_REF` (default `origin/main`), which is where a
+feature branch started. On `main` itself, it is `HEAD` when `common/` has uncommitted changes,
+otherwise `HEAD^`, the state before the commit being built. To compare with the last release
+instead, set `API_BASE_REF` to that release's tag.
+
+| | Command | Behaviour |
+|---|---|---|
+| local | `npm run build:common` / `npm run api:update` | updates `etc/common.api.md`; a missing version bump is only a warning |
+| CI | `npm run api:check`, or any build with `CI` or `bamboo_buildKey` set | strict: report must match, version must be bumped |
+
+Example failure:
+
+```
+=== API version check (strict)
+baseline: 1.0.0 at 485b57119 (origin/main)
+current:  1.1.0 (minor bump)
+  breaking VuuThemeProvider: removed
+  breaking VuuThemeProviderProps: removed
+required: major bump
+
+API check FAILED:
+  - the API change needs a major version bump, but the version went 1.0.0 -> 1.1.0. Set "version" in common/package.json to at least 2.0.0.
+```
+
+**Bamboo:** add a script task with `npm ci` followed by `npm run api:check`. The task needs git
+history back to the baseline. Bamboo's default checkout has it; if you turned on shallow clones,
+run `git fetch --unshallow origin main` first. Bamboo checkouts may have no `origin/main`
+remote-tracking ref. The robust option is to fetch the target branch and point at `FETCH_HEAD`:
+
+```sh
+git fetch origin main      # on PR builds: "$bamboo_repository_pr_targetBranch"
+API_BASE_REF=FETCH_HEAD npm run api:check
+```
 
 ## Private registry setup (when you have one)
 

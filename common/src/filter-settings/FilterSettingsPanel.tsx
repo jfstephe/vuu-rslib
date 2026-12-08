@@ -13,11 +13,15 @@ import "./FilterSettingsPanel.css";
 
 const classBase = "demoFilterSettingsPanel";
 
+/** Props for {@link FilterSettingsPanel}. @public */
 export interface FilterSettingsPanelProps {
   /** One filter control is rendered per column. */
   columns: ColumnDescriptor[];
+  /** The filter currently applied, shown in the controls. */
   filter?: FilterContainerFilter;
+  /** Called whenever the combined filter changes. */
   onFilterApplied: (filter: FilterContainerFilter) => void;
+  /** Called when every control has been cleared. */
   onFilterCleared: () => void;
 }
 
@@ -28,6 +32,8 @@ const operatorFor = (column: ColumnDescriptor) =>
  * Grid filter settings, designed to be shown in the PageLayout context panel.
  * Each column gets a vuu ColumnFilter; vuu's FilterContainer aggregates the
  * clauses into a single filter.
+ *
+ * @public
  */
 export const FilterSettingsPanel = ({
   columns,
