@@ -2,8 +2,8 @@
 /**
  * Public API gate for @demo/common. Runs after `rslib build` (it reads dist/).
  *
- *   node api/check.mjs            local: update api/definition/*.api.md, warn
- *   node api/check.mjs --strict   CI: fail on anything below
+ *   node api/apiCheck.mjs            local: update api/definition/*.api.md, warn
+ *   node api/apiCheck.mjs --strict   CI: fail on anything below
  *
  * Strict mode is also used automatically when CI or bamboo_buildKey is set.
  *

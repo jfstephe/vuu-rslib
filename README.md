@@ -30,7 +30,7 @@ vuu-rslib/
 │  │  ├─ shared.api-extractor.json     ┐ one per entry point in package.json "exports"
 │  │  ├─ browser.api-extractor.json    ┘
 │  │  ├─ definition/*.api.md   each entry point's public API, committed (generated)
-│  │  └─ check.mjs             runs them all + "was the version bumped enough?"
+│  │  └─ apiCheck.mjs          runs them all + "was the version bumped enough?"
 │  └─ scripts/pack.mjs         npm pack, optionally with source maps split out
 ├─ packages/
 │  ├─ app-orders/              rsbuild app, port 3001
@@ -310,7 +310,7 @@ public API of each, from the `.d.ts` files rslib emits, in `common/api/definitio
 | `@demo/common/browser` | `src/browser/index.ts` | [`browser.api.md`](common/api/definition/browser.api.md) | `api/browser.api-extractor.json` |
 
 The definitions are committed, so every API change is visible in code review. `common`'s
-`build` script runs [`common/api/check.mjs`](common/api/check.mjs) straight after `rslib build`.
+`build` script runs [`common/api/apiCheck.mjs`](common/api/apiCheck.mjs) straight after `rslib build`.
 That script fails the build when:
 
 0. **An entry point has no config.** Every subpath in `package.json` `"exports"` needs an

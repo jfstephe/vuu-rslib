@@ -35,9 +35,9 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "rslib build && node api/check.mjs",
-    "api:check": "rslib build && node api/check.mjs --strict",
-    "api:update": "rslib build && node api/check.mjs",
+    "build": "rslib build && node api/apiCheck.mjs",
+    "api:check": "rslib build && node api/apiCheck.mjs --strict",
+    "api:update": "rslib build && node api/apiCheck.mjs",
     "dev": "rslib build --watch",
     "prepack": "npm run build",
     "pack:local": "node scripts/pack.mjs",

@@ -3,7 +3,7 @@
  * (Node scripts, workers, tests, servers).
  *
  * The public API is recorded in api/definition/shared.api.md by API
- * Extractor; see api/check.mjs for the version-bump rules.
+ * Extractor; see api/apiCheck.mjs for the version-bump rules.
  *
  * @packageDocumentation
  */

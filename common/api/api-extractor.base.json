@@ -2,7 +2,7 @@
  * API Extractor settings shared by every entry point of @demo/common. Each
  * entry point in package.json "exports" has its own <name>.api-extractor.json
  * here that extends this file and records the API in definition/<name>.api.md
- * (committed). check.mjs runs them all after every build and then checks that
+ * (committed). apiCheck.mjs runs them all after every build and then checks that
  * package.json's version was bumped enough for the API change.
  * https://api-extractor.com/pages/configs/api-extractor_json/
  */
