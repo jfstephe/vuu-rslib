@@ -1,4 +1,5 @@
-import { FilterSettingsPanel, PageLayout } from "@demo/common";
+import { FilterSettingsPanel, PageLayout } from "@demo/common/browser";
+import { countFilterClauses } from "@demo/common/shared";
 import { Button } from "@salt-ds/core";
 import { ArrayDataSource } from "@vuu-ui/vuu-data-local";
 import type { DataSource } from "@vuu-ui/vuu-data-types";
@@ -40,9 +41,7 @@ const FilterButton = ({ dataSource, onFilterCountChange }: FilterButtonProps) =>
       } else {
         dataSource.clearFilter?.();
       }
-      onFilterCountChange(
-        filter === undefined ? 0 : "filters" in filter ? filter.filters.length : 1,
-      );
+      onFilterCountChange(countFilterClauses(filter));
     },
     [dataSource, onFilterCountChange],
   );

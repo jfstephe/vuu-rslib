@@ -62,7 +62,7 @@ export const e2eCoverageConfig = (): RsbuildConfig =>
   process.env.COVERAGE === "true"
     ? {
         resolve: {
-          alias: { "@demo/common": path.join(root, "common/src/index.ts") },
+          alias: { "@demo/common": path.join(root, "common/src") },
         },
         tools: {
           swc: {

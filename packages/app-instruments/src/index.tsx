@@ -1,4 +1,4 @@
-import { VuuThemeProvider } from "@demo/common";
+import { VuuThemeProvider } from "@demo/common/browser";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

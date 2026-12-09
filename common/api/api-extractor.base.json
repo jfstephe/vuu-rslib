@@ -1,15 +1,15 @@
 /**
- * API Extractor: records the public API of @demo/common in etc/common.api.md
- * (committed). scripts/api-check.mjs runs it after every build and then checks
- * that package.json's version was bumped enough for the API change.
+ * API Extractor settings shared by every entry point of @demo/common. Each
+ * entry point in package.json "exports" has its own <name>.api-extractor.json
+ * here that extends this file and records the API in definition/<name>.api.md
+ * (committed). check.mjs runs them all after every build and then checks that
+ * package.json's version was bumped enough for the API change.
  * https://api-extractor.com/pages/configs/api-extractor_json/
  */
 {
   "$schema": "https://developer.microsoft.com/json-schemas/api-extractor/v7/api-extractor.schema.json",
-  "projectFolder": ".",
-
-  // The bundleless .d.ts files rslib emits; API Extractor follows their imports.
-  "mainEntryPointFilePath": "<projectFolder>/dist/index.d.ts",
+  // common/, the folder with package.json (relative to this file)
+  "projectFolder": "..",
 
   "bundledPackages": [],
 
@@ -32,9 +32,9 @@
 
   "apiReport": {
     "enabled": true,
-    "reportFileName": "<unscopedPackageName>.api.md",
-    "reportFolder": "<projectFolder>/etc/",
-    "reportTempFolder": "<projectFolder>/temp/"
+    // reportFileName is set per entry point
+    "reportFolder": "<projectFolder>/api/definition/",
+    "reportTempFolder": "<projectFolder>/api/temp/"
   },
 
   "docModel": { "enabled": false },

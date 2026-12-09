@@ -6,4 +6,4 @@ storybook-static
 coverage
 test-results
 playwright-report
-common/temp
+common/api/temp

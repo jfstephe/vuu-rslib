@@ -1,0 +1,12 @@
+/**
+ * "@demo/common/shared": the bundleless .d.ts rslib emits for
+ * src/shared/index.ts. API Extractor follows its imports.
+ */
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/api-extractor/v7/api-extractor.schema.json",
+  "extends": "./api-extractor.base.json",
+  "mainEntryPointFilePath": "<projectFolder>/dist/shared/index.d.ts",
+  "apiReport": {
+    "reportFileName": "shared.api.md"
+  }
+}

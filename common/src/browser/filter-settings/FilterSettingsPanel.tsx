@@ -8,6 +8,7 @@ import type { FilterContainerFilter } from "@vuu-ui/vuu-filter-types";
 import type { ColumnDescriptor } from "@vuu-ui/vuu-table-types";
 import { useHideContextPanel } from "@vuu-ui/vuu-ui-controls";
 import { useCallback, useState } from "react";
+import { defaultFilterOperator } from "../../shared";
 
 import "./FilterSettingsPanel.css";
 
@@ -24,9 +25,6 @@ export interface FilterSettingsPanelProps {
   /** Called when every control has been cleared. */
   onFilterCleared: () => void;
 }
-
-const operatorFor = (column: ColumnDescriptor) =>
-  column.serverDataType === "string" ? "=" : ">=";
 
 /**
  * Grid filter settings, designed to be shown in the PageLayout context panel.
@@ -78,11 +76,11 @@ export const FilterSettingsPanel = ({
         {columns.map((column) => (
           <FormField key={column.name}>
             <FormFieldLabel>
-              {column.label ?? column.name} ({operatorFor(column)})
+              {column.label ?? column.name} ({defaultFilterOperator(column)})
             </FormFieldLabel>
             <FilterContainerColumnFilter
               column={column}
-              operator={operatorFor(column)}
+              operator={defaultFilterOperator(column)}
             />
           </FormField>
         ))}

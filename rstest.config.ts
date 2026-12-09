@@ -13,9 +13,10 @@ export default defineConfig({
   setupFiles: ["./rstest.setup.ts"],
   resolve: {
     dedupe,
-    // unit tests cover the source, whichever way @demo/common is installed
+    // unit tests cover the source, whichever way @demo/common is installed:
+    // @demo/common/browser -> common/src/browser/index.ts, and so on
     alias: {
-      "@demo/common": path.join(import.meta.dirname, "common/src/index.ts"),
+      "@demo/common": path.join(import.meta.dirname, "common/src"),
     },
   },
   coverage: {

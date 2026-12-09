@@ -1,4 +1,4 @@
-import { VuuThemeProvider } from "@demo/common";
+import { VuuThemeProvider } from "@demo/common/browser";
 import type { Preview } from "storybook-react-rsbuild";
 
 const preview: Preview = {

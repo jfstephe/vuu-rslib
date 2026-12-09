@@ -5,7 +5,7 @@ import type { StorybookConfig } from "storybook-react-rsbuild";
 import { commonSourceMapExtract, dedupe } from "../rsbuild.shared.ts";
 
 /**
- * COMMON_SOURCE=true  -> "@demo/common" resolves to common/src (fastest
+ * COMMON_SOURCE=true  -> "@demo/common/<entry>" resolves to common/src/<entry> (fastest
  *                        HMR, no build step, but it is not what you publish).
  * otherwise           -> "@demo/common" resolves through node_modules, i.e.
  *                        to whatever scripts/common-mode.mjs installed:
@@ -30,7 +30,7 @@ const config: StorybookConfig = {
       resolve: {
         dedupe,
         ...(useCommonSource
-          ? { alias: { "@demo/common": path.join(root, "common/src/index.ts") } }
+          ? { alias: { "@demo/common": path.join(root, "common/src") } }
           : {}),
       },
       output: {

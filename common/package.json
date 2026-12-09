@@ -1,18 +1,29 @@
 {
   "name": "@demo/common",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared layout components for the demo vuu apps. Built with rslib.",
   "type": "module",
   "license": "UNLICENSED",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "./shared": {
+      "types": "./dist/shared/index.d.ts",
+      "import": "./dist/shared/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "import": "./dist/browser/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "shared": [
+        "./dist/shared/index.d.ts"
+      ],
+      "browser": [
+        "./dist/browser/index.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -24,9 +35,9 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "rslib build && node scripts/api-check.mjs",
-    "api:check": "rslib build && node scripts/api-check.mjs --strict",
-    "api:update": "rslib build && node scripts/api-check.mjs",
+    "build": "rslib build && node api/check.mjs",
+    "api:check": "rslib build && node api/check.mjs --strict",
+    "api:update": "rslib build && node api/check.mjs",
     "dev": "rslib build --watch",
     "prepack": "npm run build",
     "pack:local": "node scripts/pack.mjs",

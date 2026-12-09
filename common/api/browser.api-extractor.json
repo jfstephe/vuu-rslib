@@ -1,0 +1,12 @@
+/**
+ * "@demo/common/browser": the bundleless .d.ts rslib emits for
+ * src/browser/index.ts. API Extractor follows its imports.
+ */
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/api-extractor/v7/api-extractor.schema.json",
+  "extends": "./api-extractor.base.json",
+  "mainEntryPointFilePath": "<projectFolder>/dist/browser/index.d.ts",
+  "apiReport": {
+    "reportFileName": "browser.api.md"
+  }
+}

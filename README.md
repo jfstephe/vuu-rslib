@@ -3,6 +3,8 @@
 A small repro workspace for using [`@vuu-ui`](https://github.com/finos/vuu/tree/main/vuu-ui) 4.3.3 packages with:
 
 - a **shared component library** (`common/`, published as `@demo/common`) built with **rslib**,
+  with two entry points: `@demo/common/shared` (no DOM, React or CSS: usable anywhere) and
+  `@demo/common/browser` (the React components),
 - two **rsbuild** React apps (`packages/app-orders`, `packages/app-instruments`) that consume it,
 - **Storybook** (`storybook-react-rsbuild`) showing both the library's components and the apps,
 - **Rstest** unit tests and **Playwright** end-to-end tests, with **Istanbul** coverage reports
@@ -17,13 +19,18 @@ filter calls `dataSource.setFilter()`.
 ```
 vuu-rslib/
 ├─ common/                     @demo/common: publishable, NOT an npm workspace
-│  ├─ src/page-layout/         PageLayout (ContextPanelProvider + vuu ContextPanel)
-│  ├─ src/filter-settings/     FilterSettingsPanel (vuu FilterContainer)
-│  ├─ src/theme/               VuuThemeProvider (Salt + vuu theme CSS)
+│  ├─ src/shared/              "@demo/common/shared": filter helpers (no DOM/React/CSS)
+│  ├─ src/browser/             "@demo/common/browser":
+│  │  ├─ page-layout/          PageLayout (ContextPanelProvider + vuu ContextPanel)
+│  │  ├─ filter-settings/      FilterSettingsPanel (vuu FilterContainer)
+│  │  └─ theme/                VuuThemeProvider (Salt + vuu theme CSS)
 │  ├─ rslib.config.ts          bundleless ESM + .d.ts + external source maps
-│  ├─ api-extractor.json       public API report settings
-│  ├─ etc/common.api.md        the public API, committed (generated)
-│  ├─ scripts/api-check.mjs    API Extractor + "was the version bumped enough?"
+│  ├─ api/                     API Extractor, one config per entry point:
+│  │  ├─ api-extractor.base.json       shared settings
+│  │  ├─ shared.api-extractor.json     ┐ one per entry point in package.json "exports"
+│  │  ├─ browser.api-extractor.json    ┘
+│  │  ├─ definition/*.api.md   each entry point's public API, committed (generated)
+│  │  └─ check.mjs             runs them all + "was the version bumped enough?"
 │  └─ scripts/pack.mjs         npm pack, optionally with source maps split out
 ├─ packages/
 │  ├─ app-orders/              rsbuild app, port 3001
@@ -62,7 +69,7 @@ lockfile) to switch modes.
 | **link** | `npm run common:link` | symlink → `common/` (so `common/dist`) | you are changing `common` |
 | **packed** | `npm run common:packed` | a real copy from an `npm pack` tarball in `.local-registry/` | you are only working on the apps; this is what a registry install gives you |
 | **packed-split** | `npm run common:packed-split` | as packed, but the package has **no source maps** | trying out separately published maps (see below) |
-| **registry** | `node scripts/common-mode.mjs registry ^0.1.0` | `@demo/common@^0.1.0` from your private registry | once a registry exists (see `.npmrc` below) |
+| **registry** | `node scripts/common-mode.mjs registry ^0.2.0` | `@demo/common@^0.2.0` from your private registry | once a registry exists (see `.npmrc` below) |
 
 Both apps always get the *same* spec, so npm hoists exactly one copy (or link) to the root
 `node_modules/@demo/common`. Storybook's root-level `.storybook/preview.tsx` resolves the same one,
@@ -228,7 +235,7 @@ maps. Each one has `sourcesContent` embedded, so the map works without the origi
 The consuming builds (`packages/*/rsbuild.config.ts` and `.storybook/main.ts`) turn on
 `output.sourceMap.extract` for `@demo/common` (see `rsbuild.shared.ts`). Rspack then reads those
 maps and chains them into the app's own maps. In devtools you see
-`common/src/page-layout/PageLayout.tsx`, not `dist/*.js`. This works in all modes; in packed mode
+`common/src/browser/page-layout/PageLayout.tsx`, not `dist/*.js`. This works in all modes; in packed mode
 the paths show as `node_modules/@demo/common/src/...`.
 
 ### Local / default publishing: maps inside the package
@@ -294,22 +301,31 @@ library maps chained into them by step 3 come along automatically.
 
 ## Public API and version bumps (API Extractor)
 
-`@demo/common`'s public API is recorded in [`common/etc/common.api.md`](common/etc/common.api.md)
-by [API Extractor](https://api-extractor.com/), from the `.d.ts` files rslib emits. The file is
-committed, so every API change is visible in code review. `common`'s `build` script runs
-[`common/scripts/api-check.mjs`](common/scripts/api-check.mjs) straight after `rslib build`. That
-script fails the build when:
+`@demo/common` has two entry points, and [API Extractor](https://api-extractor.com/) records the
+public API of each, from the `.d.ts` files rslib emits, in `common/api/definition/`:
 
-1. **The API changed but the report wasn't committed.** Fix: build locally, which updates
-   `etc/common.api.md`, and commit the file.
-2. **The version wasn't bumped enough for the change.** It compares the report with the one at the
-   baseline commit, classifies every export, and checks `version` in `common/package.json` against
-   the baseline's version:
+| Import | Source | Definition | Config |
+|---|---|---|---|
+| `@demo/common/shared` | `src/shared/index.ts` | [`shared.api.md`](common/api/definition/shared.api.md) | `api/shared.api-extractor.json` |
+| `@demo/common/browser` | `src/browser/index.ts` | [`browser.api.md`](common/api/definition/browser.api.md) | `api/browser.api-extractor.json` |
+
+The definitions are committed, so every API change is visible in code review. `common`'s
+`build` script runs [`common/api/check.mjs`](common/api/check.mjs) straight after `rslib build`.
+That script fails the build when:
+
+0. **An entry point has no config.** Every subpath in `package.json` `"exports"` needs an
+   `api/<name>.api-extractor.json` (extending `api-extractor.base.json`), and every config needs
+   an export, so a new entry point can't be published unchecked.
+1. **An API changed but its definition wasn't committed.** Fix: build locally, which updates
+   `api/definition/*.api.md`, and commit the files.
+2. **The version wasn't bumped enough for the change.** It compares every definition with the one at
+   the baseline commit, classifies every export, and checks `version` in `common/package.json`
+   against the baseline's version. All entry points share one version, so the biggest change wins:
 
    | Change | Examples | Needed from 1.0.0 | Needed below 1.0.0 |
    |---|---|---|---|
-   | breaking | export removed or renamed, prop removed or made required, type changed, `@public` → `@beta` | major | minor |
-   | additive | new export, new **optional** interface member | minor | patch |
+   | breaking | entry point removed, export removed or renamed, prop removed or made required, type changed, `@public` → `@beta` | major | minor |
+   | additive | new entry point, new export, new **optional** interface member | minor | patch |
    | none | docs or implementation only | none | none |
 
    Below 1.0.0 everything moves down one level because `^0.1.0` accepts `0.1.x` but not `0.2.0`.
@@ -325,8 +341,8 @@ instead, set `API_BASE_REF` to that release's tag.
 
 | | Command | Behaviour |
 |---|---|---|
-| local | `npm run build:common` / `npm run api:update` | updates `etc/common.api.md`; a missing version bump is only a warning |
-| CI | `npm run api:check`, or any build with `CI` or `bamboo_buildKey` set | strict: report must match, version must be bumped |
+| local | `npm run build:common` / `npm run api:update` | updates `api/definition/*.api.md`; a missing version bump is only a warning |
+| CI | `npm run api:check`, or any build with `CI` or `bamboo_buildKey` set | strict: definitions must match, version must be bumped |
 
 Example failure:
 
@@ -334,8 +350,9 @@ Example failure:
 === API version check (strict)
 baseline: 1.0.0 at 485b57119 (origin/main)
 current:  1.1.0 (minor bump)
-  breaking VuuThemeProvider: removed
-  breaking VuuThemeProviderProps: removed
+  breaking ./browser VuuThemeProvider: removed
+  breaking ./browser VuuThemeProviderProps: removed
+  additive ./shared FILTER_LIMIT: added
 required: major bump
 
 API check FAILED:
@@ -363,7 +380,7 @@ Replace it, and give consumers a `.npmrc`:
 ```
 
 Then `npm publish` from `common/` (its `prepack` script builds first), and switch the apps with
-`node scripts/common-mode.mjs registry ^0.1.0`.
+`node scripts/common-mode.mjs registry ^0.2.0`.
 
 ## Things learned while setting this up
 
